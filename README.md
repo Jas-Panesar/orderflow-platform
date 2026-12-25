@@ -11,7 +11,7 @@ OrderFlow is a locally runnable microservices project built with Java 21 and Spr
 | Notification Service | Consumes reservation outcomes and stores a notification record | `http://localhost:8083` |
 | Redpanda | Kafka-compatible event broker | `localhost:19092` |
 
-Each service owns a separate PostgreSQL database. Flyway creates the schema and seeds three inventory SKUs at startup.
+Each service owns a separate PostgreSQL database. Flyway creates the schema and seeds seven inventory SKUs, including a monitor with limited stock for rejection examples.
 
 ## Run locally
 
@@ -31,7 +31,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/orders `
 
 The response initially has `PROCESSING` status. Poll its `id` at `GET /api/orders/{id}` until it becomes `CONFIRMED` or `REJECTED`. Inspect recorded outcomes at `GET http://localhost:8083/api/notifications`.
 
-Try a rejection with `MONITOR-27` and quantity `4` (only three are seeded). A nonexistent SKU also produces a rejected order. Seed stock is in `services/inventory-service/src/main/resources/db/migration/V1__create_inventory.sql`.
+Try a rejection with `MONITOR-27` and quantity `4` (only three are seeded). A nonexistent SKU also produces a rejected order. Initial stock is in `services/inventory-service/src/main/resources/db/migration/V1__create_inventory.sql`; additional items are added by later Flyway migrations.
 
 Health endpoints are available at `/actuator/health` on each service. Stop the stack with `docker compose down`; add `-v` if you also want to delete the local PostgreSQL data.
 

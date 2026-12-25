@@ -6,8 +6,12 @@ import './styles.css';
 const API = 'https://order-service-production-a68c8c6e.up.railway.app';
 const presets = [
   { sku: 'COFFEE-MUG', label: 'Coffee mug', stock: 'Everyday ceramic' },
-  { sku: 'KEYBOARD-84', label: 'Mechanical keyboard', stock: 'Wireless · 84 keys' },
+  { sku: 'KEYBOARD-01', label: 'Mechanical keyboard', stock: 'Wireless · 84 keys' },
   { sku: 'MONITOR-27', label: 'Studio monitor', stock: '4K · 27 inch' },
+  { sku: 'HEADPHONES-01', label: 'Studio headphones', stock: 'Over-ear · noise cancelling' },
+  { sku: 'MOUSE-01', label: 'Wireless mouse', stock: 'Ergonomic · Bluetooth' },
+  { sku: 'WEBCAM-4K', label: '4K webcam', stock: 'Ultra HD · autofocus' },
+  { sku: 'USB-HUB-07', label: 'USB-C hub', stock: '7-in-1 · compact' },
 ];
 
 const formatTime = (value) => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(value));
