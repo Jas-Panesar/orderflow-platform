@@ -13,6 +13,10 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+orderflow:
+  database:
+    bootstrap:
+      enabled: ${ORDERFLOW_DATABASE_BOOTSTRAP_ENABLED:false}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
     properties:
