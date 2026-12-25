@@ -18,7 +18,7 @@ Each service owns a separate PostgreSQL database. Flyway creates the schema and 
 Requirements: Docker Desktop with Compose and enough memory for Redpanda plus the three application containers.
 
 ```powershell
-cd projects/orderflow-platform
+cd orderflow-platform
 docker compose up --build
 ```
 
@@ -34,6 +34,12 @@ The response initially has `PROCESSING` status. Poll its `id` at `GET /api/order
 Try a rejection with `MONITOR-27` and quantity `4` (only three are seeded). A nonexistent SKU also produces a rejected order. Seed stock is in `services/inventory-service/src/main/resources/db/migration/V1__create_inventory.sql`.
 
 Health endpoints are available at `/actuator/health` on each service. Stop the stack with `docker compose down`; add `-v` if you also want to delete the local PostgreSQL data.
+
+## Web dashboard
+
+The React dashboard is in `web/`. Start the backend stack, then run `npm install` and `npm run dev` from that directory. It submits orders, filters recent activity, and polls order status every four seconds.
+
+The production dashboard is [orderflow-dashboard-nine.vercel.app](https://orderflow-dashboard-nine.vercel.app). The Order Service's `ORDERFLOW_CORS_ALLOWED_ORIGINS` variable must include the dashboard origin and `http://localhost:5173` for local development.
 
 ## Event flow
 
@@ -59,6 +65,8 @@ The Compose stack is for local development. Railway does not run this Compose fi
 5. Set `KAFKA_BOOTSTRAP_SERVERS=redpanda.railway.internal:9092` on all three app services. The Railway Redpanda service uses the single-node development configuration in `services/redpanda/Dockerfile`; use Redpanda Cloud with TLS/SASL if you want a separately managed broker.
 6. Generate a public domain for Order Service and use `/actuator/health` as its deployment health check. Inventory and Notification can remain private unless you want to call the notifications endpoint from outside Railway.
 
+7. Deploy the `web/` directory to Vercel as a separate project. Set `ORDERFLOW_CORS_ALLOWED_ORIGINS` on Order Service to the comma-separated list of the Vercel dashboard origin and `http://localhost:5173`.
+
 Do not commit cloud credentials. Keep them in Railway's variable editor. Railway resource usage can incur charges.
 
 ## Repository layout
@@ -69,6 +77,7 @@ services/order-service/    Order API, persistence, and order outbox
 services/inventory-service/Stock reservation consumer and result outbox
 services/notification-service/Outcome consumer and notification API
 docker-compose.yml         Redpanda, three PostgreSQL databases, and services
+web/                       React order operations dashboard
 ```
 
 The notification service records a demo notification instead of sending email or SMS. Secrets and database credentials in Compose are local-development values only.
