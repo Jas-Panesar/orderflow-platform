@@ -1,0 +1,114 @@
+name: orderflow
+
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v25.3.9
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+    ports:
+      - "19092:19092"
+      - "19644:9644"
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health", "--brokers=localhost:9092"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  orders-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: orderflow_orders
+      POSTGRES_USER: orderflow
+      POSTGRES_PASSWORD: orderflow
+    ports: ["5433:5432"]
+    volumes: ["orders-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orderflow -d orderflow_orders"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  inventory-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: orderflow_inventory
+      POSTGRES_USER: orderflow
+      POSTGRES_PASSWORD: orderflow
+    ports: ["5434:5432"]
+    volumes: ["inventory-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orderflow -d orderflow_inventory"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  notifications-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: orderflow_notifications
+      POSTGRES_USER: orderflow
+      POSTGRES_PASSWORD: orderflow
+    ports: ["5435:5432"]
+    volumes: ["notifications-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orderflow -d orderflow_notifications"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  order-service:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://orders-db:5432/orderflow_orders
+      DB_USER: orderflow
+      DB_PASSWORD: orderflow
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    ports: ["8081:8081"]
+    depends_on:
+      orders-db: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: services/inventory-service/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://inventory-db:5432/orderflow_inventory
+      DB_USER: orderflow
+      DB_PASSWORD: orderflow
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    ports: ["8082:8082"]
+    depends_on:
+      inventory-db: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://notifications-db:5432/orderflow_notifications
+      DB_USER: orderflow
+      DB_PASSWORD: orderflow
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    ports: ["8083:8083"]
+    depends_on:
+      notifications-db: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+
+volumes:
+  orders-data:
+  inventory-data:
+  notifications-data:
