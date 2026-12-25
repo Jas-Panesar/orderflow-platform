@@ -48,6 +48,19 @@ POST /api/orders
 
 Kafka delivery is at least once. Outbox rows can be published again after a crash, so consumers deduplicate on event IDs. Inventory uses a database row lock to prevent concurrent reservations from overselling a SKU. The notification database also enforces a unique source event ID.
 
+## Deploy on Railway
+
+The Compose stack is for local development. Railway does not run this Compose file directly; create each app and database as a Railway service.
+
+1. Create PostgreSQL services named `orders-db`, `inventory-db`, and `notifications-db`.
+2. Create a Redpanda Cloud Serverless cluster and a Kafka user. Keep its bootstrap address and credentials in Railway variables.
+3. Add three Railway services from this repository, keeping the repository root as the build context so each build can include the shared `contracts` module. Set `RAILWAY_DOCKERFILE_PATH` to `/services/order-service/Dockerfile`, `/services/inventory-service/Dockerfile`, and `/services/notification-service/Dockerfile` for the matching service.
+4. For each app service, set its database variables using Railway references. For example, the Order Service uses `DB_URL=jdbc:postgresql://${{orders-db.PGHOST}}:${{orders-db.PGPORT}}/${{orders-db.PGDATABASE}}`, `DB_USER=${{orders-db.PGUSER}}`, and `DB_PASSWORD=${{orders-db.PGPASSWORD}}`. Use the matching database service for Inventory and Notification.
+5. Set these shared variables on all three app services using the values from the Redpanda Cloud Kafka client screen: `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL=SASL_SSL`, `KAFKA_SASL_MECHANISM=SCRAM-SHA-256`, and `KAFKA_SASL_JAAS_CONFIG` in the format `org.apache.kafka.common.security.scram.ScramLoginModule required username="..." password="...";`.
+6. Generate a public domain for Order Service and use `/actuator/health` as its deployment health check. Inventory and Notification can remain private unless you want to call the notifications endpoint from outside Railway.
+
+Do not commit cloud credentials. Keep them in Railway's variable editor. Railway and Redpanda usage can incur charges after included credits or trial periods.
+
 ## Repository layout
 
 ```text
