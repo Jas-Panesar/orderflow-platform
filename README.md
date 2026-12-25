@@ -52,14 +52,14 @@ Kafka delivery is at least once. Outbox rows can be published again after a cras
 
 The Compose stack is for local development. Railway does not run this Compose file directly; create each app and database as a Railway service.
 
-1. Create PostgreSQL services named `orders-db`, `inventory-db`, and `notifications-db`.
-2. Create a Redpanda Cloud Serverless cluster and a Kafka user. Keep its bootstrap address and credentials in Railway variables.
-3. Add three Railway services from this repository, keeping the repository root as the build context so each build can include the shared `contracts` module. Set `RAILWAY_DOCKERFILE_PATH` to `/services/order-service/Dockerfile`, `/services/inventory-service/Dockerfile`, and `/services/notification-service/Dockerfile` for the matching service.
-4. For each app service, set its database variables using Railway references. For example, the Order Service uses `DB_URL=jdbc:postgresql://${{orders-db.PGHOST}}:${{orders-db.PGPORT}}/${{orders-db.PGDATABASE}}`, `DB_USER=${{orders-db.PGUSER}}`, and `DB_PASSWORD=${{orders-db.PGPASSWORD}}`. Use the matching database service for Inventory and Notification.
-5. Set these shared variables on all three app services using the values from the Redpanda Cloud Kafka client screen: `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL=SASL_SSL`, `KAFKA_SASL_MECHANISM=SCRAM-SHA-256`, and `KAFKA_SASL_JAAS_CONFIG` in the format `org.apache.kafka.common.security.scram.ScramLoginModule required username="..." password="...";`.
+1. Create PostgreSQL services for the order, inventory, and notification databases.
+2. Add a Railway service from this repository named `redpanda`, keeping the repository root as the build context and setting `RAILWAY_DOCKERFILE_PATH=/services/redpanda/Dockerfile`. Attach a volume at `/var/lib/redpanda/data` so broker data survives restarts.
+3. Add three Railway services from this repository for Order, Inventory, and Notification. Keep the repository root as each build context so the builds can include the shared `contracts` module. Set `RAILWAY_DOCKERFILE_PATH` to `/services/order-service/Dockerfile`, `/services/inventory-service/Dockerfile`, and `/services/notification-service/Dockerfile` for the matching services.
+4. For each app service, set database variables using Railway references. For example, Order Service uses `DB_URL=jdbc:postgresql://${{orders-db.PGHOST}}:${{orders-db.PGPORT}}/${{orders-db.PGDATABASE}}`, `DB_USER=${{orders-db.PGUSER}}`, and `DB_PASSWORD=${{orders-db.PGPASSWORD}}`. Use the matching database service for Inventory and Notification.
+5. Set `KAFKA_BOOTSTRAP_SERVERS=redpanda.railway.internal:9092` on all three app services. The Railway Redpanda service uses the single-node development configuration in `services/redpanda/Dockerfile`; use Redpanda Cloud with TLS/SASL if you want a separately managed broker.
 6. Generate a public domain for Order Service and use `/actuator/health` as its deployment health check. Inventory and Notification can remain private unless you want to call the notifications endpoint from outside Railway.
 
-Do not commit cloud credentials. Keep them in Railway's variable editor. Railway and Redpanda usage can incur charges after included credits or trial periods.
+Do not commit cloud credentials. Keep them in Railway's variable editor. Railway resource usage can incur charges.
 
 ## Repository layout
 
